@@ -1,0 +1,6 @@
+{
+  "name": "Locating & Surveying — জরিপ ও লোকেটিং",
+  "description": "ভূমি জরিপ, প্লট লোকেটিং, বিয়ারিং ও দূরত্ব হিসাব, জমি পরিমাপ এবং মৌজা স্কেল কনভার্টার অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
