@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ScientificCalculator } from './components/ScientificCalculator';
 import { AccuracyClosureTab } from './components/AccuracyClosureTab';
+import { MobileTopographerTab } from './components/MobileTopographerTab';
+import { COORD_SYSTEMS, convertLatLonToGrid, isInBangladesh } from './utils/geodesy';
 
 /**
  * Exact 1:1 port of com.eidul.locatingsurveying.MainActivity.kt
@@ -15,6 +17,7 @@ const TABS = [
   'Triangulation',
   'Accuracy & Closure',
   'Scientific Calculator',
+  'Mobile Topographer',
 ] as const;
 
 function num(s: string): number {
@@ -56,49 +59,6 @@ function dmsText(v: number): string {
   const minStr = String(min).padStart(2, '0');
   const secStr = sec.toFixed(2).padStart(5, '0');
   return `${deg}° ${minStr}′ ${secStr}″`;
-}
-
-function tm(
-  latDeg: number,
-  lonDeg: number,
-  centralMeridian: number,
-  falseNorthing: number
-): [number, number] {
-  const a = 6378137.0;
-  const f = 1 / 298.257223563;
-  const k0 = 0.9996;
-  const e2 = f * (2 - f);
-  const ep2 = e2 / (1 - e2);
-  const lat = toRadians(latDeg);
-  const lon = toRadians(lonDeg);
-  const lon0 = toRadians(centralMeridian);
-  const n = a / Math.sqrt(1 - e2 * Math.sin(lat) ** 2);
-  const t = Math.tan(lat) ** 2;
-  const c = ep2 * Math.cos(lat) ** 2;
-  const aa = Math.cos(lat) * (lon - lon0);
-  const m =
-    a *
-    ((1 - e2 / 4 - (3 * e2 ** 2) / 64 - (5 * e2 ** 3) / 256) * lat -
-      ((3 * e2) / 8 + (3 * e2 ** 2) / 32 + (45 * e2 ** 3) / 1024) * Math.sin(2 * lat) +
-      ((15 * e2 ** 2) / 256 + (45 * e2 ** 3) / 1024) * Math.sin(4 * lat) -
-      ((35 * e2 ** 3) / 3072) * Math.sin(6 * lat));
-  const east =
-    500000 +
-    k0 *
-      n *
-      (aa +
-        ((1 - t + c) * aa ** 3) / 6 +
-        ((5 - 18 * t + t * t + 72 * c - 58 * ep2) * aa ** 5) / 120);
-  const north =
-    falseNorthing +
-    k0 *
-      (m +
-        n *
-          Math.tan(lat) *
-          (aa ** 2 / 2 +
-            ((5 - t + 9 * c + 4 * c * c) * aa ** 4) / 24 +
-            ((61 - 58 * t + t * t + 600 * c - 330 * ep2) * aa ** 6) / 720));
-  return [east, north];
 }
 
 export default function App() {
@@ -198,6 +158,7 @@ export default function App() {
           {page === 3 && <TriangulationScreen />}
           {page === 4 && <AccuracyClosureTab />}
           {page === 5 && <ScientificCalculator />}
+          {page === 6 && <MobileTopographerTab />}
         </div>
       </main>
       )}
@@ -558,16 +519,10 @@ function BearingScreen() {
   );
 }
 
-const SYSTEMS = [
-  'BUTM (WGS84)',
-  'WGS 84 / UTM Zone 46N',
-  'WGS 84 / UTM Zone 45N',
-] as const;
-
 function ConverterScreen() {
   const [lat, setLat] = useState('23.8103');
   const [lon, setLon] = useState('90.4125');
-  const [system, setSystem] = useState<string>('WGS 84 / UTM Zone 46N');
+  const [system, setSystem] = useState<string>('Gulshan 303 Dhaka (EPSG:3106)');
   const [result, setResult] = useState('');
 
   const convert = () => {
@@ -577,14 +532,13 @@ function ConverterScreen() {
       setResult('Invalid Latitude / Longitude');
       return;
     }
-    const zone = system.includes('46N')
-      ? 93.0
-      : system.includes('45N')
-      ? 87.0
-      : 90.0;
-    const fn = system.startsWith('BUTM') ? 0.0 : 0.0;
-    const [east, north] = tm(la, lo, zone, fn);
-    setResult(`Easting = ${fmt(east)} m\nNorthing = ${fmt(north)} m\nSystem = ${system}`);
+    const [east, north] = convertLatLonToGrid(la, lo, system);
+    const bdCheck = isInBangladesh(la, lo)
+      ? 'Bangladesh (Dhaka / BD Grid) ✓'
+      : 'Outside Bangladesh Bounds';
+    setResult(
+      `Easting = ${fmt(east)} m\nNorthing = ${fmt(north)} m\nSystem = ${system}\nLocation = ${bdCheck}`
+    );
   };
 
   return (
@@ -596,7 +550,7 @@ function ConverterScreen() {
       <Field label="Longitude (Decimal Degree)" value={lon} onChange={setLon} tone="purple" />
 
       <div className="flex flex-col py-2 gap-1">
-        {SYSTEMS.map((it) => (
+        {COORD_SYSTEMS.map((it) => (
           <label
             key={it}
             className="inline-flex items-center gap-2.5 py-1 cursor-pointer text-sm font-medium text-[#0F172A]"
@@ -625,7 +579,7 @@ function ConverterScreen() {
       {result.trim() !== '' && <CopyResult text={result} />}
 
       <p className="mt-3 text-xs leading-5 text-[#475569] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3 py-2">
-        Note: BUTM (WGS84) এখানে Central Meridian 90°, Scale 0.9996, False Easting 500000 m ও False Northing 0 m ব্যবহার করে। এটি Everest datum-ভিত্তিক পুরোনো BTM নয়।
+        Note: <strong>Gulshan 303 Dhaka (EPSG:3106)</strong> বাংলাদেশ (Dhaka) গ্রিডের জন্য official Survey of Bangladesh প্যারামিটার ব্যবহার করে — Everest 1830 (1937 Adj), Central Meridian 90°, Scale 0.9996, False Easting 500000 m, False Northing 0 m এবং TOWGS84 শিফট (283.729, 735.942, 261.143)। আর BUTM (WGS84) একই 90° Central Meridian-এ WGS84 datum ব্যবহার করে।
       </p>
 
       <hr className="my-6 border-t border-[#DCE6F5]" />
