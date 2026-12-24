@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ScientificCalculator } from './components/ScientificCalculator';
+import { AccuracyClosureTab } from './components/AccuracyClosureTab';
 
 /**
  * Exact 1:1 port of com.eidul.locatingsurveying.MainActivity.kt
@@ -11,6 +13,8 @@ const TABS = [
   'Bearing & Distance',
   'Coordinate Converter',
   'Triangulation',
+  'Accuracy & Closure',
+  'Scientific Calculator',
 ] as const;
 
 function num(s: string): number {
@@ -98,19 +102,67 @@ function tm(
 }
 
 export default function App() {
+  const [started, setStarted] = useState(false);
   const [page, setPage] = useState(0);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F7FB] text-[#0F172A]">
-      <header className="sticky top-0 z-20 w-full h-16 bg-[#DC2626] shadow-sm flex items-center justify-center px-4">
-        <div className="max-w-2xl w-full mx-auto">
-          <h1 className="text-[17px] sm:text-[22px] leading-tight font-semibold tracking-wide text-white text-center whitespace-nowrap">
+      <header className="sticky top-0 z-20 w-full h-16 bg-[#DC2626] shadow-sm flex items-center justify-center px-3 sm:px-4">
+        <div className="max-w-2xl w-full mx-auto flex items-center justify-center gap-2 sm:gap-2.5">
+          <svg
+            viewBox="0 0 28 28"
+            className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 text-white"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="14" cy="14" r="9" />
+            <circle cx="14" cy="14" r="2.2" fill="currentColor" stroke="none" />
+            <line x1="14" y1="2" x2="14" y2="7" />
+            <line x1="14" y1="21" x2="14" y2="26" />
+            <line x1="2" y1="14" x2="7" y2="14" />
+            <line x1="21" y1="14" x2="26" y2="14" />
+          </svg>
+          <h1 className="text-[15.5px] sm:text-[22px] leading-tight font-semibold tracking-wide text-white text-center whitespace-nowrap">
             LOCATING SURVEYING CALCULATION
           </h1>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-20">
+      {!started ? (
+        <main className="flex-1 w-full max-w-2xl mx-auto px-4 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => setStarted(true)}
+            className="w-full max-w-sm bg-white hover:bg-[#EFF6FF] active:scale-[0.98] border-2 border-[#1E3A8A] rounded-2xl px-8 py-10 shadow-sm flex flex-col items-center gap-4 transition-all cursor-pointer"
+          >
+            <svg
+              viewBox="0 0 28 28"
+              className="w-12 h-12 text-[#DC2626]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="14" cy="14" r="9" />
+              <circle cx="14" cy="14" r="2.2" fill="currentColor" stroke="none" />
+              <line x1="14" y1="2" x2="14" y2="7" />
+              <line x1="14" y1="21" x2="14" y2="26" />
+              <line x1="2" y1="14" x2="7" y2="14" />
+              <line x1="21" y1="14" x2="26" y2="14" />
+            </svg>
+            <span className="text-3xl font-bold tracking-tight text-[#1E3A8A]">
+              Say &apos;Bismillah&apos;
+            </span>
+          </button>
+        </main>
+      ) : (
+        <main className="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-20">
         <div
           className="flex flex-row gap-[6px] overflow-x-auto pb-1"
           role="tablist"
@@ -144,8 +196,11 @@ export default function App() {
           {page === 1 && <BearingScreen />}
           {page === 2 && <ConverterScreen />}
           {page === 3 && <TriangulationScreen />}
+          {page === 4 && <AccuracyClosureTab />}
+          {page === 5 && <ScientificCalculator />}
         </div>
       </main>
+      )}
 
       <footer className="sticky bottom-0 z-20 w-full h-16 bg-[#1E3A8A] flex items-center justify-center px-4">
         <div className="max-w-2xl w-full mx-auto text-center">
@@ -571,6 +626,81 @@ function ConverterScreen() {
 
       <p className="mt-3 text-xs leading-5 text-[#475569] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3 py-2">
         Note: BUTM (WGS84) এখানে Central Meridian 90°, Scale 0.9996, False Easting 500000 m ও False Northing 0 m ব্যবহার করে। এটি Everest datum-ভিত্তিক পুরোনো BTM নয়।
+      </p>
+
+      <hr className="my-6 border-t border-[#DCE6F5]" />
+
+      <DegreeAngleConverter
+        title="Degree to Mils (6400)"
+        unitLabel="Mils (6400)"
+        fullCircleUnits={6400}
+        formulaNote="Formula: Mils (6400) = Decimal Degree × (6400 ÷ 360)"
+        tones={['amber', 'rose', 'purple']}
+      />
+
+      <hr className="my-6 border-t border-[#DCE6F5]" />
+
+      <DegreeAngleConverter
+        title="Degree to Roughs (6000)"
+        unitLabel="Roughs (6000)"
+        fullCircleUnits={6000}
+        formulaNote="Formula: Roughs (6000) = Decimal Degree × (6000 ÷ 360)"
+        tones={['green', 'blue', 'orange']}
+      />
+    </div>
+  );
+}
+
+function DegreeAngleConverter({
+  title,
+  unitLabel,
+  fullCircleUnits,
+  formulaNote,
+  tones,
+}: {
+  title: string;
+  unitLabel: string;
+  fullCircleUnits: number;
+  formulaNote: string;
+  tones: [FieldTone, FieldTone, FieldTone];
+}) {
+  const [deg, setDeg] = useState('360');
+  const [min, setMin] = useState('00');
+  const [sec, setSec] = useState('10');
+  const [result, setResult] = useState('');
+
+  const handleConvert = () => {
+    const decimalDeg = dms(deg, min, sec);
+    const converted = decimalDeg * (fullCircleUnits / 360.0);
+    setResult(
+      `Decimal Degree = ${fmt(decimalDeg)}°\n${unitLabel} = ${fmt(converted)}`
+    );
+  };
+
+  return (
+    <div className="flex flex-col">
+      <div className="text-base font-semibold text-[#1E3A8A] mb-1">
+        {title}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label="Degree" value={deg} onChange={setDeg} tone={tones[0]} />
+        <Field label="Minute" value={min} onChange={setMin} tone={tones[1]} />
+        <Field label="Second" value={sec} onChange={setSec} tone={tones[2]} />
+      </div>
+
+      <button
+        type="button"
+        onClick={handleConvert}
+        className="w-full h-11 mt-2 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white text-sm font-semibold tracking-[0.2px] transition-colors cursor-pointer"
+      >
+        Convert
+      </button>
+
+      <ResultBox text={result} />
+      {result.trim() !== '' && <CopyResult text={result} />}
+
+      <p className="mt-3 text-xs leading-5 text-[#1E3A8A] bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg px-3 py-2 font-medium">
+        {formulaNote}
       </p>
     </div>
   );

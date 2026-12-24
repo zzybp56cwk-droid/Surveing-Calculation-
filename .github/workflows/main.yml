@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -q LocatingSurveyingCalculation_AndroidStudio_Project.zip -d buildsrc
+        run: unzip -q .github/LocatingSurveyingCalculation.zip -d buildsrc
 
       - uses: actions/setup-java@v4
         with:
