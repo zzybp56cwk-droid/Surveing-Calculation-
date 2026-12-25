@@ -4,6 +4,7 @@ import { AccuracyClosureTab } from './components/AccuracyClosureTab';
 import { MobileTopographerTab } from './components/MobileTopographerTab';
 import { HaloSurveyTab } from './components/HaloSurveyTab';
 import { CompassTab } from './components/CompassTab';
+import { MetDataTab } from './components/MetDataTab';
 import { LandSurveyTab } from './components/LandSurveyTab';
 import { UnitConverterTab } from './components/UnitConverterTab';
 import { COORD_SYSTEMS, convertLatLonToGrid, isInBangladesh } from './utils/geodesy';
@@ -21,6 +22,7 @@ const TABS = [
   'Triangulation',
   'Halo Survey',
   'Compass',
+  'Met Data',
   'Accuracy & Closure',
   'Scientific Calculator',
   'Mobile Topographer',
@@ -154,11 +156,12 @@ export default function App() {
           {page === 3 && <TriangulationScreen />}
           {page === 4 && <HaloSurveyTab />}
           {page === 5 && <CompassTab />}
-          {page === 6 && <AccuracyClosureTab />}
-          {page === 7 && <ScientificCalculator />}
-          {page === 8 && <MobileTopographerTab />}
-          {page === 9 && <LandSurveyTab />}
-          {page === 10 && <UnitConverterTab />}
+          {page === 6 && <MetDataTab />}
+          {page === 7 && <AccuracyClosureTab />}
+          {page === 8 && <ScientificCalculator />}
+          {page === 9 && <MobileTopographerTab />}
+          {page === 10 && <LandSurveyTab />}
+          {page === 11 && <UnitConverterTab />}
         </div>
       </main>
       )}
