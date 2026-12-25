@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { convertLatLonToGrid, isInBangladesh } from '../utils/geodesy';
 
 const STORAGE_KEY = 'locating_halo_survey_v1';
@@ -169,6 +169,9 @@ export function HaloSurveyTab() {
   const [statusMap, setStatusMap] = useState<Partial<Record<StationId, string>>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
   // Auto-save everything to localStorage whenever state changes
   useEffect(() => {
     try {
@@ -208,51 +211,130 @@ export function HaloSurveyTab() {
       setStatusMap((prev) => ({ ...prev, [id]: 'এই ডিভাইসে GPS সাপোর্ট নেই।' }));
       return;
     }
+    if (gpsLoading !== null) return;
     setGpsLoading(id);
-    setStatusMap((prev) => ({ ...prev, [id]: 'GPS লোকেশন নেওয়া হচ্ছে...' }));
+    setStatusMap((prev) => ({ ...prev, [id]: 'নতুন লাইভ GPS লোকেশন নেওয়া হচ্ছে...' }));
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-        const alt = pos.coords.altitude;
-        const [east, north] = convertLatLonToGrid(lat, lon, GULSHAN_SYSTEM);
-        const bdStatus = isInBangladesh(lat, lon)
-          ? 'Gulshan 303 (Bangladesh ✓)'
-          : 'Outside BD bounds';
+    const startedAt = Date.now();
+    let done = false;
+    let watchId: number | null = null;
+    let timerId: number | null = null;
+    let bestFresh: GeolocationPosition | null = null;
 
-        setState((prev) => ({
-          ...prev,
-          stations: {
-            ...prev.stations,
-            [id]: {
-              e: east.toFixed(3),
-              n: north.toFixed(3),
-              ht: alt !== null && Number.isFinite(alt) ? alt.toFixed(2) : prev.stations[id].ht || '0.00',
-              lat: lat.toFixed(6),
-              lon: lon.toFixed(6),
-              savedAt: nowStamp(),
-            },
-          },
-        }));
+    const cleanup = () => {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const commitFix = (pos: GeolocationPosition) => {
+      if (done) return;
+      done = true;
+      cleanup();
+
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      const alt = pos.coords.altitude;
+      const acc = pos.coords.accuracy;
+      const [east, north] = convertLatLonToGrid(lat, lon, GULSHAN_SYSTEM);
+      const bdStatus = isInBangladesh(lat, lon)
+        ? 'Gulshan 303 ✓'
+        : 'Outside BD';
+
+      // Compare against all other saved stations to catch accidental same-spot captures
+      let closestOther: { name: string; dist: number } | null = null;
+      const curStations = stateRef.current.stations;
+      for (const other of STATIONS) {
+        if (other.id === id) continue;
+        const oe = parseCoord(curStations[other.id].e);
+        const on = parseCoord(curStations[other.id].n);
+        if (oe !== null && on !== null) {
+          const d = Math.hypot(east - oe, north - on);
+          if (!closestOther || d < closestOther.dist) {
+            closestOther = { name: other.shortLabel, dist: d };
+          }
+        }
+      }
+
+      const hasAlt = alt !== null && Number.isFinite(alt);
+      const nextStation: StationData = {
+        e: east.toFixed(3),
+        n: north.toFixed(3),
+        ht: hasAlt ? alt.toFixed(2) : curStations[id].ht || '0.00',
+        lat: lat.toFixed(6),
+        lon: lon.toFixed(6),
+        savedAt: nowStamp(),
+      };
+
+      setState((prev) => ({
+        ...prev,
+        stations: {
+          ...prev.stations,
+          [id]: nextStation,
+        },
+      }));
+
+      const htNote = hasAlt ? '' : ' (HT ম্যানুয়ালি দিন)';
+      if (closestOther && closestOther.dist < 0.5) {
         setStatusMap((prev) => ({
           ...prev,
-          [id]: `সেভ হয়েছে (${bdStatus}, ±${pos.coords.accuracy.toFixed(1)} m)`,
+          [id]: `⚠ সেভ হয়েছে, তবে এটি ${closestOther.name}-এর প্রায় একই জায়গা (দূরত্ব ${closestOther.dist.toFixed(2)} m)! আলাদা জায়গায় গিয়ে আবার GPS নিন।${htNote}`,
         }));
-        setGpsLoading(null);
+      } else {
+        const distNote = closestOther ? `, ${closestOther.name} থেকে ${closestOther.dist.toFixed(1)} m` : '';
+        setStatusMap((prev) => ({
+          ...prev,
+          [id]: `✓ নতুন লাইভ GPS সেভ হয়েছে (${bdStatus}, ±${acc.toFixed(1)} m${distNote})${htNote}`,
+        }));
+      }
+      setGpsLoading(null);
+    };
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (pos.timestamp < startedAt - 1000) return;
+        if (!bestFresh || pos.coords.accuracy < bestFresh.coords.accuracy) {
+          bestFresh = pos;
+        }
+        if (pos.coords.accuracy <= 20) {
+          commitFix(pos);
+        }
       },
       (err) => {
+        if (done) return;
+        done = true;
+        cleanup();
         setStatusMap((prev) => ({
           ...prev,
           [id]:
             err.code === err.PERMISSION_DENIED
               ? 'লোকেশন অনুমতি দিন এবং আবার চেষ্টা করুন।'
-              : 'GPS লোকেশন পাওয়া যায়নি। খোলা জায়গায় চেষ্টা করুন।',
+              : 'নতুন লাইভ GPS পাওয়া যায়নি। খোলা জায়গায় চেষ্টা করুন।',
         }));
         setGpsLoading(null);
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
     );
+
+    timerId = window.setTimeout(() => {
+      if (done) return;
+      if (bestFresh) {
+        commitFix(bestFresh);
+      } else {
+        done = true;
+        cleanup();
+        setStatusMap((prev) => ({
+          ...prev,
+          [id]: 'নতুন লাইভ GPS সিগন্যাল পাওয়া যায়নি (টাইমআউট)। খোলা জায়গায় গিয়ে আবার চেষ্টা করুন।',
+        }));
+        setGpsLoading(null);
+      }
+    }, 20000);
   };
 
   const selectedLeg = useMemo(
@@ -385,7 +467,7 @@ export function HaloSurveyTab() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    disabled={isLoading}
+                    disabled={gpsLoading !== null}
                     onClick={() => fetchGpsForStation(meta.id)}
                     className={`flex-1 h-9 rounded-lg text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${meta.toneBtn}`}
                   >

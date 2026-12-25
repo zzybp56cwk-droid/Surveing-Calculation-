@@ -3,6 +3,8 @@ import { ScientificCalculator } from './components/ScientificCalculator';
 import { AccuracyClosureTab } from './components/AccuracyClosureTab';
 import { MobileTopographerTab } from './components/MobileTopographerTab';
 import { HaloSurveyTab } from './components/HaloSurveyTab';
+import { CompassTab } from './components/CompassTab';
+import { LandSurveyTab } from './components/LandSurveyTab';
 import { UnitConverterTab } from './components/UnitConverterTab';
 import { COORD_SYSTEMS, convertLatLonToGrid, isInBangladesh } from './utils/geodesy';
 
@@ -18,9 +20,11 @@ const TABS = [
   'Coordinate Converter',
   'Triangulation',
   'Halo Survey',
+  'Compass',
   'Accuracy & Closure',
   'Scientific Calculator',
   'Mobile Topographer',
+  'Land Survey',
   'Unit Converter',
 ] as const;
 
@@ -149,10 +153,12 @@ export default function App() {
           {page === 2 && <ConverterScreen />}
           {page === 3 && <TriangulationScreen />}
           {page === 4 && <HaloSurveyTab />}
-          {page === 5 && <AccuracyClosureTab />}
-          {page === 6 && <ScientificCalculator />}
-          {page === 7 && <MobileTopographerTab />}
-          {page === 8 && <UnitConverterTab />}
+          {page === 5 && <CompassTab />}
+          {page === 6 && <AccuracyClosureTab />}
+          {page === 7 && <ScientificCalculator />}
+          {page === 8 && <MobileTopographerTab />}
+          {page === 9 && <LandSurveyTab />}
+          {page === 10 && <UnitConverterTab />}
         </div>
       </main>
       )}
