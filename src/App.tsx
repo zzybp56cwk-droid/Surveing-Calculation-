@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ScientificCalculator } from './components/ScientificCalculator';
 import { AccuracyClosureTab } from './components/AccuracyClosureTab';
 import { MobileTopographerTab } from './components/MobileTopographerTab';
+import { HaloSurveyTab } from './components/HaloSurveyTab';
+import { UnitConverterTab } from './components/UnitConverterTab';
 import { COORD_SYSTEMS, convertLatLonToGrid, isInBangladesh } from './utils/geodesy';
 
 /**
@@ -15,9 +17,11 @@ const TABS = [
   'Bearing & Distance',
   'Coordinate Converter',
   'Triangulation',
+  'Halo Survey',
   'Accuracy & Closure',
   'Scientific Calculator',
   'Mobile Topographer',
+  'Unit Converter',
 ] as const;
 
 function num(s: string): number {
@@ -99,23 +103,11 @@ export default function App() {
             onClick={() => setStarted(true)}
             className="w-full max-w-sm bg-white hover:bg-[#EFF6FF] active:scale-[0.98] border-2 border-[#1E3A8A] rounded-2xl px-8 py-10 shadow-sm flex flex-col items-center gap-4 transition-all cursor-pointer"
           >
-            <svg
-              viewBox="0 0 28 28"
-              className="w-12 h-12 text-[#DC2626]"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="14" cy="14" r="9" />
-              <circle cx="14" cy="14" r="2.2" fill="currentColor" stroke="none" />
-              <line x1="14" y1="2" x2="14" y2="7" />
-              <line x1="14" y1="21" x2="14" y2="26" />
-              <line x1="2" y1="14" x2="7" y2="14" />
-              <line x1="21" y1="14" x2="26" y2="14" />
-            </svg>
+            <img
+              src="/icon-512.png"
+              alt="Locating Surveying Calculation app icon"
+              className="w-32 h-32 object-contain drop-shadow-md"
+            />
             <span className="text-3xl font-bold tracking-tight text-[#1E3A8A]">
               Say &apos;Bismillah&apos;
             </span>
@@ -156,9 +148,11 @@ export default function App() {
           {page === 1 && <BearingScreen />}
           {page === 2 && <ConverterScreen />}
           {page === 3 && <TriangulationScreen />}
-          {page === 4 && <AccuracyClosureTab />}
-          {page === 5 && <ScientificCalculator />}
-          {page === 6 && <MobileTopographerTab />}
+          {page === 4 && <HaloSurveyTab />}
+          {page === 5 && <AccuracyClosureTab />}
+          {page === 6 && <ScientificCalculator />}
+          {page === 7 && <MobileTopographerTab />}
+          {page === 8 && <UnitConverterTab />}
         </div>
       </main>
       )}
